@@ -3,7 +3,7 @@ plugins {
 }
 
 android {
-    namespace = "com.formulastudio.core"
+    namespace = "com.quicktex.core"
     compileSdk = 35
 
     defaultConfig {
