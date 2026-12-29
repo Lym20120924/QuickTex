@@ -247,9 +247,22 @@ object FigureRenderer {
     /** 画路径：支持直线、折线、cycle、circle、rectangle */
     private fun drawPath(body: String, ctx: Ctx) {
         val s = body.trim()
-        val circleM = Regex("^circle\\s*\\(([0-9.]+)(?:cm|mm|pt)?\\)").find(s)
+        // 支持「前置坐标」形式：(x,y) circle (r) / (x,y) arc (..) / (x,y) ellipse (..)
+        // 取出第一个 (x,y) 作为「当前点」，并把剩余部分作为命令串
+        val leadM = Regex("^\\(([^()]+)\\)\\s*(.*)$", RegexOption.DOT_MATCHES_ALL).find(s)
+        var cur: Pair<Float, Float>? = null
+        var rest = s
+        if (leadM != null) {
+            val p = parsePoint(leadM.groupValues[1], ctx)
+            val tail = leadM.groupValues[2].trim()
+            val isCmd = tail.startsWith("circle") || tail.startsWith("arc") ||
+                tail.startsWith("ellipse") || tail.startsWith("rectangle")
+            // 只有后面紧跟这些命令时才把它当“前置坐标”，否则留给折线解析
+            if (isCmd) { cur = p; rest = tail }
+        }
+        val circleM = Regex("^circle\\s*\\(([0-9.]+)(?:cm|mm|pt)?\\)").find(rest)
         if (circleM != null) {
-            val c = ctx.coords.values.lastOrNull() ?: return
+            val c = cur ?: ctx.coords.values.lastOrNull() ?: return
             var r = circleM.groupValues[1].toFloatOrNull() ?: return
             r *= ctx.unit * ctx.scale
             ctx.ops.add(Op.Circle(c, r, ctx.stroke, ctx.width, ctx.dashed))
@@ -270,9 +283,9 @@ object FigureRenderer {
             return
         }
         // 椭圆 \`ellipse [半径]\`：以当前点为中心
-        val ellipseM = Regex("^ellipse\\s*\\(([0-9.]+)\\s*(?:cm|mm|pt)?(?:\\s+and\\s+([0-9.]+)\\s*(?:cm|mm|pt)?)?\\)").find(s)
+        val ellipseM = Regex("^ellipse\\s*\\(([0-9.]+)\\s*(?:cm|mm|pt)?(?:\\s+and\\s+([0-9.]+)\\s*(?:cm|mm|pt)?)?\\)").find(rest)
         if (ellipseM != null) {
-            val c = ctx.coords.values.lastOrNull() ?: return
+            val c = cur ?: ctx.coords.values.lastOrNull() ?: return
             val rxv = ellipseM.groupValues[1].toFloatOrNull() ?: return
             val ryv = ellipseM.groupValues[2].ifBlank { ellipseM.groupValues[1] }.toFloatOrNull() ?: rxv
             val u = ctx.unit * ctx.scale
@@ -280,9 +293,9 @@ object FigureRenderer {
             return
         }
         // 圆弧 \`arc (start:end:radius)\` 或 \`arc (start:end:rx and ry)\`：以当前点为圆心
-        val arcM = Regex("^arc\\s*\\(\\s*(-?[0-9.]+)\\s*:\\s*(-?[0-9.]+)\\s*:\\s*([0-9.]+)").find(s)
+        val arcM = Regex("^arc\\s*\\(\\s*(-?[0-9.]+)\\s*:\\s*(-?[0-9.]+)\\s*:\\s*([0-9.]+)").find(rest)
         if (arcM != null) {
-            val c = ctx.coords.values.lastOrNull() ?: return
+            val c = cur ?: ctx.coords.values.lastOrNull() ?: return
             val a1 = Math.toRadians(arcM.groupValues[1].toDouble()).toFloat()
             val a2 = Math.toRadians(arcM.groupValues[2].toDouble()).toFloat()
             val r = arcM.groupValues[3].toFloat() * ctx.unit * ctx.scale

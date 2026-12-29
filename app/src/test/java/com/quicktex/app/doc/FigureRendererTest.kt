@@ -39,4 +39,32 @@ class FigureRendererTest {
         val sz = FigureRenderer.pgfplotsSize("\\addplot {x^2};")
         assertTrue(sz.w > 0 && sz.h > 0)
     }
+
+    @Test
+    fun `tikz arc 前置坐标`() {
+        // (0,0) arc (0:270:1.5) —— 前置坐标必须被识别，否则整个图会空
+        val sz = FigureRenderer.tikzSize("\\draw (0,0) arc (0:270:1.5);")
+        assertTrue("arc 应产生非零尺寸：${sz.w}x${sz.h}", sz.w > 0 && sz.h > 0)
+    }
+
+    @Test
+    fun `tikz ellipse 前置坐标`() {
+        val sz = FigureRenderer.tikzSize("\\draw (3,0) ellipse (1.2 and 0.8);")
+        assertTrue("ellipse 应产生非零尺寸：${sz.w}x${sz.h}", sz.w > 0 && sz.h > 0)
+    }
+
+    @Test
+    fun `tikz circle 前置坐标`() {
+        val sz = FigureRenderer.tikzSize("\\draw (0,0) circle (1);")
+        assertTrue("circle 应产生非零尺寸：${sz.w}x${sz.h}", sz.w > 0 && sz.h > 0)
+    }
+
+    @Test
+    fun `tikz arc 加 ellipse 组合`() {
+        val sz = FigureRenderer.tikzSize(
+            "\\draw (0,0) arc (0:270:1.5);\\draw (3,0) ellipse (1.2 and 0.8);"
+        )
+        assertTrue("组合应产生非零尺寸：${sz.w}x${sz.h}", sz.w > 0 && sz.h > 0)
+        assertTrue("组合宽度应较大：${sz.w}", sz.w > 200f)
+    }
 }
