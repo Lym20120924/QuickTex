@@ -13,8 +13,8 @@ android {
         applicationId = "com.quicktex.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 52
-        versionName = "5.2"
+        versionCode = 53
+        versionName = "5.3"
     }
 
     signingConfigs {
@@ -33,6 +33,12 @@ android {
             enableV1Signing = true
             enableV2Signing = true
             enableV3Signing = true
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
         }
     }
 
